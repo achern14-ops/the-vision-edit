@@ -14,15 +14,14 @@
         <h1>THE VISION EDIT</h1>
     </header>
 
-<nav>
-    <ul>
-        <li><a href="index.html">Dashboard</a></li>
-        <li><a href="career.html">Career</a></li>
-        <li><a href="lifestyle.html">Lifestyle</a></li>
-        <li><a href="family.html">Family</a></li>
-        <li><a href="journal.html">Journal</a></li>
-    </ul>
-</nav>
+    <nav aria-label="Main navigation">
+        <ul>
+            <li><a href="index.html">Dashboard</a></li>
+            <li><a href="career.html">Career</a></li>
+            <li><a href="lifestyle.html">Lifestyle</a></li>
+            <li><a href="family.html">Family</a></li>
+            <li><a href="journal.html">Journal</a></li>
+        </ul>
     </nav>
 
     <section id="hero">
@@ -31,34 +30,40 @@
     </section>
 
     <main>
-
         <div class="card">
-            <div class="placeholder">Family inspiration</div>
+            <img src="career.jpg" alt="Career inspiration">
         </div>
 
         <div class="card">
-            <div class="placeholder">Career inspiration</div>
+            <img src="lifestyle.jpg" alt="Lifestyle inspiration">
         </div>
 
         <div class="card">
-            <div class="placeholder">Lifestyle photo</div>
+            <img src="family.jpg" alt="Family inspiration">
         </div>
-
     </main>
 
-    <section id="controls">
-
-        <button>Add a Goal</button>
-
-        <input type="text"
-        placeholder="What do you want to make progress on?">
-
-        <div id="filters">
-            <button>This Month</button>
-            <button>This Year</button>
-            <button>Someday</button>
+    <section id="controls" aria-label="Add and filter goals">
+        <div class="goal-entry">
+            <label class="visually-hidden" for="goal-input">What do you want to make progress on?</label>
+            <input id="goal-input" type="text" maxlength="100"
+                placeholder="What do you want to make progress on?"
+                aria-describedby="character-count">
+            <span id="character-count" aria-live="polite">0/100</span>
+            <button id="add-goal" type="button">Add a Goal</button>
         </div>
 
+        <div id="filters" role="group" aria-label="Filter goals by timeframe">
+            <button type="button" data-filter="month" aria-pressed="true">This Month</button>
+            <button type="button" data-filter="year" aria-pressed="false">This Year</button>
+            <button type="button" data-filter="someday" aria-pressed="false">Someday</button>
+        </div>
+    </section>
+
+    <section id="goals-section" aria-labelledby="goals-heading">
+        <h2 id="goals-heading">Goals for This Month</h2>
+        <ul id="goal-list" aria-live="polite"></ul>
+        <p id="empty-goals">No goals here yet. Add one above to get started.</p>
     </section>
 
     <footer>
@@ -69,6 +74,102 @@
     </footer>
 
 </div>
+
+<script>
+    (() => {
+        const storageKey = "theVisionEditGoals";
+        const input = document.getElementById("goal-input");
+        const counter = document.getElementById("character-count");
+        const addButton = document.getElementById("add-goal");
+        const filterButtons = [...document.querySelectorAll("#filters button")];
+        const list = document.getElementById("goal-list");
+        const emptyMessage = document.getElementById("empty-goals");
+        const heading = document.getElementById("goals-heading");
+        const labels = {
+            month: "This Month",
+            year: "This Year",
+            someday: "Someday"
+        };
+        let activeFilter = "month";
+        let goals = [];
+
+        try {
+            const savedGoals = JSON.parse(localStorage.getItem(storageKey) || "[]");
+            if (Array.isArray(savedGoals)) goals = savedGoals;
+        } catch {
+            goals = [];
+        }
+
+        function renderGoals() {
+            heading.textContent = `Goals for ${labels[activeFilter]}`;
+            list.replaceChildren();
+            const visibleGoals = goals.filter(goal => goal.timeframe === activeFilter);
+
+            visibleGoals.forEach((goal, index) => {
+                const item = document.createElement("li");
+                const text = document.createElement("span");
+                const removeButton = document.createElement("button");
+                text.textContent = goal.text;
+                removeButton.type = "button";
+                removeButton.className = "remove-goal";
+                removeButton.textContent = "Remove";
+                removeButton.setAttribute("aria-label", `Remove goal: ${goal.text}`);
+                removeButton.addEventListener("click", () => {
+                    const goalIndex = goals.indexOf(goal);
+                    if (goalIndex !== -1) goals.splice(goalIndex, 1);
+                    saveGoals();
+                    renderGoals();
+                });
+                item.append(text, removeButton);
+                list.append(item);
+            });
+
+            emptyMessage.hidden = visibleGoals.length > 0;
+        }
+
+        function saveGoals() {
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(goals));
+            } catch {
+                // Goals remain usable for the current page session if storage is unavailable.
+            }
+        }
+
+        function addGoal() {
+            const text = input.value.trim();
+            if (!text) {
+                input.focus();
+                return;
+            }
+            goals.push({ text, timeframe: activeFilter });
+            saveGoals();
+            input.value = "";
+            counter.textContent = "0/100";
+            renderGoals();
+            input.focus();
+        }
+
+        input.addEventListener("input", () => {
+            counter.textContent = `${input.value.length}/100`;
+        });
+        input.addEventListener("keydown", event => {
+            if (event.key === "Enter") addGoal();
+        });
+        addButton.addEventListener("click", addGoal);
+
+        filterButtons.forEach(button => {
+            button.addEventListener("click", () => {
+                activeFilter = button.dataset.filter;
+                filterButtons.forEach(filter => {
+                    filter.setAttribute("aria-pressed", String(filter === button));
+                });
+                renderGoals();
+            });
+        });
+
+        renderGoals();
+    })();
+</script>
 
 </body>
 </html>
