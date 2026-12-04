@@ -67,7 +67,7 @@
 
         <section class="journal-form-section" aria-labelledby="form-heading">
             <h2 id="form-heading">Vision Board Reflection Form</h2>
-            <form class="reflection-form" action="#" method="get">
+            <form class="reflection-form" action="#">
                 <div class="form-field">
                     <label for="life-area">What area of your life would you most like to improve?</label>
                     <textarea id="life-area" name="life-area" rows="3"></textarea>
@@ -98,6 +98,14 @@
         </section>
     </main>
 
+    <section id="reflection-print" aria-label="Printable reflection" hidden>
+        <h1>The Vision Edit</h1>
+        <h2>Vision Board Reflection</h2>
+        <p id="reflection-print-date"></p>
+        <div id="reflection-print-answers"></div>
+        <p class="pdf-instructions">In the print dialog, choose “Save as PDF” to download your reflection.</p>
+    </section>
+
     <footer>
         © 2026 Alexandra Hernandez •
         <a href="#">Privacy</a> •
@@ -106,6 +114,33 @@
     </footer>
 
 </div>
+
+<script>
+    const reflectionForm = document.querySelector(".reflection-form");
+    const printSection = document.getElementById("reflection-print");
+    const printDate = document.getElementById("reflection-print-date");
+    const printAnswers = document.getElementById("reflection-print-answers");
+
+    reflectionForm.addEventListener("submit", event => {
+        event.preventDefault();
+        printDate.textContent = `Date: ${new Date().toLocaleDateString()}`;
+        printAnswers.replaceChildren();
+
+        reflectionForm.querySelectorAll("textarea").forEach(textarea => {
+            const field = document.createElement("section");
+            const heading = document.createElement("h3");
+            const answer = document.createElement("p");
+            heading.textContent = reflectionForm.querySelector(`label[for="${textarea.id}"]`).textContent;
+            answer.textContent = textarea.value.trim() || "No response provided.";
+            field.append(heading, answer);
+            printAnswers.append(field);
+        });
+
+        printSection.hidden = false;
+        window.print();
+        printSection.hidden = true;
+    });
+</script>
 
 </body>
 </html>
